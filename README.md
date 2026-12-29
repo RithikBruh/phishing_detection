@@ -47,14 +47,17 @@ phishing-detection/
 │   ├── mendeley_deduplicated.csv           # Mendeley, duplicate rows removed (external test)
 │   └── test.csv                            # 1,000-URL sample written by kaggle.ipynb
 ├── results/
+│   ├── results_summary.md                  # all key result tables in one page
+│   ├── phiusill.html, kaggle.html          # notebooks exported with all outputs
+│   ├── figures/                            # plots (PNG)
+│   ├── mendeley_test_sample.csv            # copy of the external test sample
 │   ├── report.pdf                          # project report (IEEE format)
-│   ├── slides.pdf                          # presentation slides
-│   └── mendeley_test_sample.csv            # copy of the external test sample
+│   └── slides.pdf                          # presentation slides
 └── literature/                             # background papers (see below)
 ```
 
-All tables and plots are also saved as outputs inside the two notebooks, so they can be viewed on
-GitHub without running anything.
+All results can be viewed without running anything: see [`results/results_summary.md`](results/results_summary.md),
+or open the exported notebooks `results/phiusill.html` and `results/kaggle.html` in a browser.
 
 ## How to run
 
