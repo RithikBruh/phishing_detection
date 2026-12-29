@@ -29,7 +29,12 @@ TWO_LEVEL_SUFFIXES = {
 
 def _split(url: str):
     # urlsplit needs a scheme to recognise the hostname
-    return urlsplit(url if "://" in url else "http://" + url)
+    url = url if "://" in url else "http://" + url
+    try:
+        return urlsplit(url)
+    except ValueError:
+        # malformed URL, e.g. unbalanced IPv6 brackets: drop the brackets and parse the rest
+        return urlsplit(url.replace("[", "").replace("]", ""))
 
 
 def count_subdomains(hostname: str) -> int:

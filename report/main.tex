@@ -1,0 +1,374 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{multirow}
+
+% Marks things still to fill in or check
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\begin{document}
+
+\title{Phishing URL Detection using Lexical Features:\\ Why a 99\% Accuracy Was Not Real}
+
+\author{\IEEEauthorblockN{M Sai Rithik}
+\IEEEauthorblockA{\textit{AI25BTECH11015} \\
+\textit{Department of Artificial Intelligence}\\
+\textit{Indian Institute of Technology Hyderabad}\\
+FoML Course Project}}
+
+\maketitle
+
+\begin{abstract}
+This project looks at detecting phishing websites using only their URL. A logistic regression on 24 simple URL
+features got 98.7\% accuracy (ROC-AUC 0.994) on the PhiUSIIL dataset. This looked too good, so most of the
+project went into finding out why. It turned out that every legitimate URL in PhiUSIIL is a bare
+\texttt{https://www.} homepage, so a one-line \texttt{if} rule gets 99.7\% and the model is basically learning
+that. The same model gets AUC 0.40 on another dataset. A Kaggle dataset did not have this problem (AUC 0.87),
+but it has a bias in the opposite direction, so neither model works on the other dataset. Using only the
+hostname of each URL lowered the score on Kaggle to 0.73 but raised the score on PhiUSIIL from 0.40 to 0.79.
+Gradient boosting did not do better than logistic regression, and balancing the classes only changed the
+threshold. The main takeaway is that a high score on one dataset does not mean the model actually works.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Phishing detection, URL classification, logistic regression, dataset bias, shortcut learning.
+\end{IEEEkeywords}
+
+%======================================================================
+\section{Introduction}
+%======================================================================
+
+\subsection{Motivation}
+Phishing sites copy real websites (banks, email, payment pages) to steal passwords and card details, and they
+are still one of the most common attacks on the web.
+Blocklists only help after a site has been reported, so a classifier that can judge a URL before the page even
+opens is useful. Using only the URL is fast and does not need the page to be downloaded, which is why it was
+chosen for this project.
+
+\subsection{Prior work}
+Earlier work has shown that features taken from the URL text and the host, used with simple linear classifiers,
+can catch malicious sites without blocklists. Many kinds of URL features (lengths, character
+counts, host information, page content) and models have been tried since, including deep learning
+models that read the URL character by character instead of using hand-made features. The PhiUSIIL
+dataset (235{,}795 URLs), which this project started with, was released together with a detection method that
+reports very high accuracy.
+
+Two other ideas turned out to be central to this project. \emph{Dataset bias} means that every dataset has its
+own ``signature'' that a model can learn. \emph{Shortcut learning} means that a model can
+find an easy pattern that separates the classes in the training data but has nothing to do with the real
+task.
+
+\subsection{What was done}
+\begin{enumerate}
+\item A logistic regression was trained on PhiUSIIL, and it was shown step by step why its 99\% comes from how
+the data was collected (Section~\ref{sec:phiusiil}).
+\item The same was repeated on a Kaggle dataset without this shortcut, and each model was tested on the other
+dataset (Section~\ref{sec:cross}).
+\item A hostname-only model was built with logistic regression and gradient boosting, and the effect of class
+imbalance was checked (Section~\ref{sec:host}).
+\end{enumerate}
+
+%======================================================================
+\section{Materials and Methods}
+%======================================================================
+
+\subsection{Problem}
+Binary classification: given a URL, predict phishing (label 1) or legitimate (label 0). The datasets do not
+agree on this (PhiUSIIL and Mendeley use 0 for phishing), so all of them were converted to the same convention.
+
+\subsection{Datasets}
+Table~\ref{tab:datasets} lists the datasets. Duplicate URLs were removed from each one. PhiUSIIL and Kaggle were
+used for training and testing, and Mendeley only as an outside test set. Sources:
+\begin{itemize}
+\item PhiUSIIL (UCI): \url{https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset}
+\item Kaggle: \url{https://www.kaggle.com/datasets/harisudhan411/phishing-and-legitimate-urls}
+\item Mendeley (LegitPhish): \url{https://data.mendeley.com/datasets/hx4m73v2sf/1}
+\end{itemize}
+
+\begin{table}[t]
+\caption{Datasets used (after removing duplicate URLs).}
+\label{tab:datasets}
+\centering
+\small
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Dataset & Legit. & Phishing & Used for \\
+\midrule
+PhiUSIIL & 134{,}850 & 100{,}520 & train / test \\
+Kaggle & 427{,}028 & 381{,}011 & train / test \\
+Mendeley (LegitPhish) & 37{,}380 & 63{,}492 & outside test \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Features}
+A feature extractor (\texttt{feature\_ext.py}) computes 24 features from the URL text only: the length of the
+URL, hostname, path and query; how many times each of 11 characters appears
+(\texttt{. - \_ / ? = \& @ \% \textasciitilde{} +}); the number of subdomains, digits, letters and special
+characters and their ratios; the path depth; and the number of query parameters.
+
+\subsection{Models}
+\textbf{Logistic regression (LR)} predicts $P(y{=}1\mid\mathbf{x})=\sigma(\mathbf{w}^\top\mathbf{x}+b)$ with
+$\sigma(z)=1/(1+e^{-z})$. It is trained by minimising the log-loss with L2 regularisation:
+\begin{equation}
+\mathcal{L}(\mathbf{w},b)=-\sum_{i}\big[y_i\log p_i+(1-y_i)\log(1-p_i)\big]+\tfrac{1}{2C}\lVert\mathbf{w}\rVert^2,
+\end{equation}
+with $C=1$. The features were standardised first (mean 0, variance 1), so that the regularisation treats all of
+them the same. \textbf{Gaussian Naive Bayes (NB)} was also tried; it uses Bayes' rule and assumes the features are
+independent and Gaussian in each class. \textbf{Gradient boosting (GB)} (\texttt{HistGradientBoostingClassifier}
+from scikit-learn) adds decision trees one by one, each fixing the mistakes of the previous ones,
+so it can learn non-linear rules.
+
+\subsection{Evaluation}
+\textbf{Grouped split.} With a random split, URLs from the same website can end up in both train and test, and
+the model can just remember the site. So an 80/20 \texttt{GroupShuffleSplit} grouped by domain was used (or by
+registered domain like \texttt{firebaseapp.com} for hostnames).
+
+\textbf{Outside test sets.} Each model was also tested on a different dataset, after removing every URL or host
+that was already in the training data.
+
+\textbf{Metrics.} The main metric is ROC-AUC, which measures how well the model ranks phishing above legitimate
+(0.5 is random guessing, 1 is perfect) and does not depend on the threshold. Balanced accuracy (the average of
+the recall of both classes) is also reported. Plain accuracy can be very misleading when the classes are not
+balanced (Section~\ref{sec:mistakes}).
+
+\textbf{Simple baselines.} To check for shortcuts, the models were compared with a one-line rule and with models
+that only see one or two features. If these do as well as the full model, something is wrong.
+
+%======================================================================
+\section{Results}
+%======================================================================
+
+\subsection{PhiUSIIL: 99\% that is not real}
+\label{sec:phiusiil}
+Logistic regression on PhiUSIIL got 98.7\% test accuracy and ROC-AUC 0.994. Train AUC was also 0.994, so it was
+not overfitting. Naive Bayes got 85\% (AUC 0.865). Getting 99\% just from counting characters seemed too easy, so
+the URLs of each class were inspected (Fig.~\ref{fig:format}, left). \textbf{Every single} legitimate URL is a
+bare homepage written as \texttt{https://www.<site>}, while only 2.4\% of phishing URLs even start with
+\texttt{https://www.}. The legitimate URLs seem to come from a list of top websites (homepages only), and the
+phishing URLs are full links from phishing feeds.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/format_profile.pdf}
+\caption{Percentage of each class with these URL properties. In PhiUSIIL (left) every legitimate URL is a bare
+\texttt{https://www.} homepage. In Kaggle (right) a URL with nothing after the host is more likely to be
+\emph{phishing}, which is the opposite.}
+\label{fig:format}
+\end{figure*}
+
+To check this, a rule was written: ``legitimate only if the URL starts with \texttt{https://www.} and has nothing
+after the host''. It needs no training at all, and it does \emph{better} than the model
+(Table~\ref{tab:shortcut}).
+
+The model never sees the URL text, only numbers, so how does it learn this? A URL is scheme $+$ hostname $+$
+path $+$ query, so
+\begin{equation}
+\begin{split}
+&\texttt{url\_length}-\texttt{hostname\_length}\\
+&\qquad=|\text{scheme}|+\texttt{path\_length}+\texttt{query\_length},
+\end{split}
+\label{eq:len}
+\end{equation}
+which is exactly 8 for a bare \texttt{https://} homepage. It is 8 for 100\% of legitimate URLs and 7.7\% of
+phishing ones. Logistic regression can learn this difference by giving the two lengths opposite weights, and it
+did ($-33.9$ and $+30.9$). When one feature at a time was removed and the model retrained, removing
+\texttt{hostname\_length} dropped the AUC from 0.994 to 0.882, much more than any other feature (the next was
+\texttt{count\_plus} at 0.983). Finally, on Kaggle URLs the model got AUC 0.399, which is worse than guessing.
+
+\begin{table}[t]
+\caption{Checking for the shortcut on PhiUSIIL (grouped test split).}
+\label{tab:shortcut}
+\centering
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Model & Accuracy & ROC-AUC \\
+\midrule
+LR, all 24 features & 0.987 & 0.994 \\
+LR, only 2 yes/no format features & \textbf{0.997} & \textbf{0.997} \\
+One-line rule, no learning & \textbf{0.997} & -- \\
+LR, 1 feature: Eq.~(\ref{eq:len}) $=8$ & 0.968 & -- \\
+\midrule
+Same LR tested on Kaggle URLs & 0.40 & 0.399 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Kaggle: no shortcut, but still does not transfer}
+\label{sec:cross}
+The same model trained on a Kaggle dataset got 78.7\% accuracy and AUC 0.869 (Naive Bayes: 0.812). Here only
+1.9\% of legitimate URLs are \texttt{https://www.} homepages; most are normal pages written without
+\texttt{http} (e.g.\ \texttt{last.fm/music/Nobunny}). The PhiUSIIL rule only gets 0.47 here, and the best single
+feature (\texttt{path\_length}) gets AUC 0.76. No simple rule explains the model, so 0.87 looks like an honest
+score \emph{for this dataset}.
+
+Kaggle does have a smaller bias of its own, in the other direction (Fig.~\ref{fig:format}, right): a URL with
+nothing after the host is phishing in 34.5\% of phishing cases but only 0.1\% of legitimate ones. The rule
+``phishing if the URL has no path'' gets 70.9\% on the Kaggle test split (the model gets 78.7\%), but only 31.1\%
+on PhiUSIIL, where it gets all 134{,}850 legitimate URLs wrong. So the same property means ``legitimate'' in one
+dataset and ``phishing'' in the other. Table~\ref{tab:cross} shows the result: each model does well on its own
+dataset and worse than random on the other one.
+
+\begin{table}[t]
+\caption{ROC-AUC when training on one dataset and testing on the other (full-URL LR, 0.5 = random).}
+\label{tab:cross}
+\centering
+\small
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & Test: PhiUSIIL & Test: Kaggle \\
+\midrule
+Train: PhiUSIIL & 0.994 & \textbf{0.399} \\
+Train: Kaggle & \textbf{0.405} & 0.869 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Using only the hostname}
+\label{sec:host}
+Since the scheme, \texttt{www.} and path cause these problems, they were thrown away. Every URL was reduced to
+just its hostname (\texttt{https://www.Example.com:8080/login?id=1} $\rightarrow$ \texttt{example.com}), both for
+training and for testing, and the same 24 features were computed on the hostname. Kaggle gives 430{,}576 unique
+hosts (243 hosts that had both labels were dropped). From the outside test sets, every host already in Kaggle was
+removed.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/generalisation.pdf}
+\caption{ROC-AUC of full-URL and hostname-only models trained on Kaggle. The hostname models do worse on Kaggle
+but much better on PhiUSIIL (dashed line = random guessing).}
+\label{fig:gen}
+\end{figure}
+
+The results are in Fig.~\ref{fig:gen} and Table~\ref{tab:host}. On Kaggle the AUC drops from 0.869 to 0.728, so
+part of the full-URL score was coming from the path. But on PhiUSIIL it goes up from 0.405 to 0.789, so the
+hostname has some real signal that carries over to another dataset. Gradient boosting gets almost the same AUC
+as logistic regression (0.731 vs 0.728) and is slightly worse on PhiUSIIL (0.768 vs 0.789). This suggests that
+the problem is the limited information in the hostname, not the model. The Mendeley AUC of about 0.99 looks great
+but should not be trusted much: 77\% of its malicious URLs are raw IP addresses (many look like malware download
+links), which are easy to spot.
+
+\begin{table}[t]
+\caption{Hostname-only models trained on Kaggle (threshold 0.5). LR is unweighted, GB uses balanced class
+weights. BA = balanced accuracy, Leg.\ rec.\ = recall on legitimate.}
+\label{tab:host}
+\centering
+\small
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Test set (hosts) & Model & AUC & BA & Leg.\ rec. \\
+\midrule
+\multirow{2}{*}{Kaggle (94{,}871)} & LR & 0.728 & 0.576 & 0.249 \\
+ & GB & 0.731 & 0.660 & 0.783 \\
+\multirow{2}{*}{PhiUSIIL (208{,}967)} & LR & 0.789 & 0.592 & 0.281 \\
+ & GB & 0.768 & 0.711 & 0.820 \\
+\multirow{2}{*}{Mendeley (60{,}847)} & LR & 0.988 & 0.637 & 0.279 \\
+ & GB & 0.985 & 0.897 & 0.820 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Class imbalance.} The hostname LR only recognised 25\% of legitimate hosts. After reducing to hostnames
+there are twice as many phishing hosts as legitimate ones (legitimate URLs repeat the same websites a lot), so
+the model seemed to be leaning towards phishing. To test this, both the training and test splits were made 50/50
+by randomly dropping phishing hosts, and the old model (A) was compared with a model trained on the balanced data
+(B) on the same balanced test set. Legitimate recall went from 0.249 to 0.777 and phishing recall went from 0.905
+to 0.502. Balanced accuracy improved from 0.577 to 0.639, but the ROC-AUC was \textbf{0.727 for both}. So
+balancing only moved the decision threshold (mostly the bias $b$ in logistic regression); the model did not get
+any better at separating the classes.
+
+%======================================================================
+\section{Discussion and Conclusion}
+%======================================================================
+
+\subsection{Mistakes made along the way}
+\label{sec:mistakes}
+\begin{itemize}
+\item \textbf{Trusting the 99\% at first.} Train and test AUC were both 0.994, which looked like a good sign. It
+only meant that the test split had the same bias as the training data.
+\item \textbf{A useless first outside test set.} A random sample was taken from Mendeley after removing URLs that
+were in PhiUSIIL. Most of Mendeley's legitimate URLs were also in PhiUSIIL, so the sample had 6 legitimate and
+994 phishing URLs. Accuracy was 99\% but the AUC was 0.497. The fix is to sample each class separately and to
+look at AUC and balanced accuracy, not only accuracy.
+\item \textbf{Reading the coefficients as feature importance.} The first ``feature importance'' plot showed
+\texttt{count\_plus} at the top. But some features are exact sums of others (letters $+$ digits $+$ special
+characters $=$ URL length for 100\% of rows), so the model spreads one signal over big weights that cancel each
+other. A `\texttt{+}' never appears in a legitimate URL, so that rare feature got a huge weight. Removing one
+feature at a time was much more reliable.
+\item \textbf{Expecting balancing to fix the model.} It improved legitimate recall but not the AUC. It is really a
+choice of threshold, and class weights do the same thing without throwing data away.
+\end{itemize}
+
+\subsection{Learnings}
+\begin{itemize}
+\item A model will use whatever pattern separates the classes most easily, even if it has nothing to do with
+phishing. Here the URL format mostly reflects how each dataset was collected.
+\item Removing the URL text does not remove the bias, because features like lengths still carry it.
+\item A one-line rule or a single-feature model is a quick way to catch a shortcut.
+\item Testing on a different dataset is very important. It turned 0.99 into 0.40.
+\item A more complex model (gradient boosting) does not help if the features do not have the information.
+\end{itemize}
+
+\subsection{Limitations}
+A hostname-only model cannot catch phishing pages hosted on real platforms (PhiUSIIL has 526 phishing URLs on
+\texttt{docs.google.com} and 1{,}197 on \texttt{ipfs.io}) or on hacked normal websites. The legitimate hosts in these datasets are mostly popular sites, which is another bias.
+A 0.5 threshold was used everywhere and hyperparameters were not tuned.
+
+\subsection{Conclusion}
+The 99\% accuracy on PhiUSIIL comes from a shortcut in the data, not from detecting phishing. Using only the
+hostname gives a lower but more honest score (about 0.73 on Kaggle) that works on another
+dataset (0.79 on PhiUSIIL). The URL alone has some useful signal, but it is limited, and a real detector would need
+more information.
+
+\subsection{Future work}
+Collect legitimate URLs that look realistic (with paths and different schemes); add domain age, WHOIS or page
+content features; choose the threshold based on the cost of missing a phishing site; and test on newer data,
+since phishing changes over time.
+
+\section*{Code and data}
+\textbf{Files.}
+\begin{itemize}
+\item \texttt{phiusill.ipynb}: model on PhiUSIIL and the step-by-step shortcut analysis (Section~\ref{sec:phiusiil}).
+\item \texttt{kaggle.ipynb}: model on Kaggle, side-by-side comparison with PhiUSIIL, cross-dataset tests,
+path rule, Mendeley test, hostname-only LR and GB, and the balancing experiment
+(Sections~\ref{sec:cross}--\ref{sec:host}).
+\item \texttt{feature\_ext.py}: \texttt{extract\_features(url)} computes the 24 lexical features.
+\item \texttt{helper.py}: \texttt{extract\_hostname(url)} reduces a URL to its hostname (removes scheme, port,
+path, query and \texttt{www.}); \texttt{registered\_domain(host)} gives the registered domain used for the
+grouped split.
+\item \texttt{requirements.txt}: Python packages (tested with Python 3.12).
+\item \texttt{datasets/}: all data files.
+\end{itemize}
+
+\textbf{How to run.}
+\begin{enumerate}\footnotesize
+\item Create an environment and install the packages:\\
+\texttt{python3.12 -m venv .venv}\\
+\texttt{source .venv/bin/activate}\\
+\texttt{pip install -r requirements.txt}
+\item Download the three datasets (links in Section~II-B) into \texttt{datasets/} with these names:
+  \begin{itemize}
+  \item PhiUSIIL: \url{PhiUSIIL_Phishing_URL_Dataset.csv} $\rightarrow$
+  \url{datasets/phiusiiL_phishing_url_dataset.csv}
+  \item Kaggle: \url{new_data_urls.csv} $\rightarrow$ \url{datasets/kaggle.csv}
+  \item Mendeley: \url{url_features_extracted1.csv} with duplicate rows removed $\rightarrow$
+  \url{datasets/mendeley_deduplicated.csv}, e.g.\\
+  \texttt{pd.read\_csv("url\_features\_extracted1.csv")}\\
+  \texttt{.drop\_duplicates()}\\
+  \texttt{.to\_csv("datasets/mendeley\_deduplicated.csv",}\\
+  \texttt{\ \ \ \ \ \ \ \ \ \ index=False)}
+  \end{itemize}
+\item Start Jupyter from the project folder (\texttt{jupyter notebook}), open \texttt{phiusill.ipynb} and run
+all cells, then open \texttt{kaggle.ipynb} and run all cells. Both read from \texttt{datasets/};
+\texttt{kaggle.ipynb} also writes the Mendeley test sample to \texttt{datasets/test.csv}.
+\end{enumerate}
+Code and results are also available at \todo{repository / Drive link}.
+
+
+\end{document}
