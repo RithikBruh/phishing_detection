@@ -50,10 +50,7 @@ phishing-detection/
 │   ├── report.pdf                          # project report (IEEE format)
 │   ├── slides.pdf                          # presentation slides
 │   └── mendeley_test_sample.csv            # copy of the external test sample
-└── literature/                             # saved pages of the three datasets used
-    ├── phiusiil_uci_dataset_page.pdf
-    ├── kaggle_phishing_legitimate_urls_page.pdf
-    └── mendeley_legitphish_dataset_page.pdf
+└── literature/                             # background papers (see below)
 ```
 
 All tables and plots are also saved as outputs inside the two notebooks, so they can be viewed on
@@ -132,3 +129,14 @@ Label conventions (handled inside the notebooks):
   - drop-one-feature ablation
   - format profile of each class
   - training on one dataset and testing on another
+
+## Literature
+
+Background papers read for the project, in `literature/`:
+
+| File | Paper | Why it is relevant |
+|---|---|---|
+| `beyond_blacklists_ma2009.pdf` | Beyond Blacklists: Learning to Detect Malicious Web Sites from Suspicious URLs (KDD 2009) | Classifying URLs from lexical and host features |
+| `malicious_url_detection_survey_sahoo2017.pdf` | Malicious URL Detection using Machine Learning: A Survey (arXiv 1701.07179) | Overview of URL features and models |
+| `shortcut_learning_geirhos2020.pdf` | Shortcut Learning in Deep Neural Networks (arXiv 2004.07780) | Models learning easy but meaningless patterns, as with PhiUSIIL |
+| `dataset_bias_torralba2011.pdf` | Unbiased Look at Dataset Bias (CVPR 2011) | Cross-dataset testing to expose dataset bias |
