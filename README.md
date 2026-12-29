@@ -2,8 +2,8 @@
 
 FoML course project · M Sai Rithik (AI25BTECH11015) · Department of Artificial Intelligence, IIT Hyderabad
 
-- **Report:** [`report.pdf`](report.pdf)
-- **Slides:** [`slides.pdf`](slides.pdf)
+- **Report:** [`results/report.pdf`](results/report.pdf)
+- **Slides:** [`results/slides.pdf`](results/slides.pdf)
 
 ## Overview
 
@@ -46,9 +46,18 @@ phishing-detection/
 │   ├── kaggle.csv                          # Phishing and legitimate URLs (Kaggle)
 │   ├── mendeley_deduplicated.csv           # Mendeley, duplicate rows removed (external test)
 │   └── test.csv                            # 1,000-URL sample written by kaggle.ipynb
-├── report.pdf
-└── slides.pdf
+├── results/
+│   ├── report.pdf                          # project report (IEEE format)
+│   ├── slides.pdf                          # presentation slides
+│   └── mendeley_test_sample.csv            # copy of the external test sample
+└── literature/                             # saved pages of the three datasets used
+    ├── phiusiil_uci_dataset_page.pdf
+    ├── kaggle_phishing_legitimate_urls_page.pdf
+    └── mendeley_legitphish_dataset_page.pdf
 ```
+
+All tables and plots are also saved as outputs inside the two notebooks, so they can be viewed on
+GitHub without running anything.
 
 ## How to run
 
