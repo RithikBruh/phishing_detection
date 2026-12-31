@@ -16,7 +16,7 @@ Notes on the setup:
 | `figures/generalisation.png` | AUC of full-URL LR, hostname LR and hostname GB on Kaggle vs PhiUSIIL |
 | `figures/kaggle_lr_coefficients.png` | Absolute LR coefficients on Kaggle (top 20 features) |
 | `mendeley_test_sample.csv` | 1,000-URL external test sample built by `kaggle.ipynb` |
-| `report.pdf`, `slides.pdf` | Final report and presentation |
+| `report.pdf`, `slides.pdf`, `slides.pptx` | Final report and presentation (PDF and PowerPoint) |
 
 ## 1. PhiUSIIL: the 99% and why it is a shortcut (`phiusill.ipynb`)
 

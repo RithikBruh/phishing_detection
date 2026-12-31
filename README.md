@@ -3,7 +3,7 @@
 FoML course project · M Sai Rithik (AI25BTECH11015) · Department of Artificial Intelligence, IIT Hyderabad
 
 - **Report:** [`results/report.pdf`](results/report.pdf)
-- **Slides:** [`results/slides.pdf`](results/slides.pdf)
+- **Slides:** [`results/slides.pdf`](results/slides.pdf) (PowerPoint: [`results/slides.pptx`](results/slides.pptx))
 
 ## Overview
 
@@ -51,7 +51,8 @@ phishing-detection/
 │   ├── figures/                            # plots (PNG)
 │   ├── mendeley_test_sample.csv            # copy of the external test sample
 │   ├── report.pdf                          # project report (IEEE format)
-│   └── slides.pdf                          # presentation slides
+│   ├── slides.pdf                          # presentation slides
+│   └── slides.pptx                         # same slides as PowerPoint, with speaker notes
 └── literature/                             # background papers (see below)
 ```
 
