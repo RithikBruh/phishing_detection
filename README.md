@@ -48,7 +48,6 @@ phishing-detection/
 │   └── test.csv                            # 1,000-URL sample written by kaggle.ipynb
 ├── results/
 │   ├── results_summary.md                  # all key result tables in one page
-│   ├── phiusill.html, kaggle.html          # notebooks exported with all outputs
 │   ├── figures/                            # plots (PNG)
 │   ├── mendeley_test_sample.csv            # copy of the external test sample
 │   ├── report.pdf                          # project report (IEEE format)
@@ -57,7 +56,7 @@ phishing-detection/
 ```
 
 All results can be viewed without running anything: see [`results/results_summary.md`](results/results_summary.md),
-or open the exported notebooks `results/phiusill.html` and `results/kaggle.html` in a browser.
+or open the notebooks on GitHub, where all outputs are saved.
 
 ## How to run
 

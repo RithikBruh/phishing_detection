@@ -1,7 +1,7 @@
 # Results summary
 
 All numbers below are copied from the saved outputs of the two notebooks. The full outputs can be
-viewed without running anything in [`phiusill.html`](phiusill.html) and [`kaggle.html`](kaggle.html).
+viewed on GitHub in [`phiusill.ipynb`](../phiusill.ipynb) and [`kaggle.ipynb`](../kaggle.ipynb).
 
 Notes on the setup:
 - Splits are grouped by registered domain (`GroupShuffleSplit`), so no site appears in both train and test.
@@ -12,7 +12,6 @@ Notes on the setup:
 
 | File | What it is |
 |---|---|
-| `phiusill.html`, `kaggle.html` | Both notebooks exported with all outputs (tables, plots, reports) |
 | `figures/format_profile.png` | URL format profile of each class, PhiUSIIL vs Kaggle |
 | `figures/generalisation.png` | AUC of full-URL LR, hostname LR and hostname GB on Kaggle vs PhiUSIIL |
 | `figures/kaggle_lr_coefficients.png` | Absolute LR coefficients on Kaggle (top 20 features) |
